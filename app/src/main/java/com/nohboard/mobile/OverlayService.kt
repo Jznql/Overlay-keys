@@ -1,4 +1,3 @@
-// language: Kotlin, file: MainActivity.kt, target: Android API 26+
 package com.nohboard.mobile
 
 import android.content.Intent
