@@ -3,8 +3,6 @@ name: Build APK
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -23,24 +21,23 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Install Android 34
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
         with:
-          log-accepted-android-sdk-licenses: false
-
-      - name: Accept licenses
-        run: yes | sdkmanager --licenses || true
-
-      - name: Install platform
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
+          gradle-version: 8.5
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: overlay-keys-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
