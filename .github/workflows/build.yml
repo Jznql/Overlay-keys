@@ -1,4 +1,3 @@
-# language: YAML, file: .github/workflows/build.yml, target: GitHub Actions
 name: Build APK
 
 on:
