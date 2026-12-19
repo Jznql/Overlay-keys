@@ -1,2 +1,1 @@
--keep class dev.rikka.shizuku.** { *; }
 -keep class com.nohboard.mobile.** { *; }
