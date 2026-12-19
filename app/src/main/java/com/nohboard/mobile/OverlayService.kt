@@ -154,3 +154,47 @@ class OverlayService : Service() {
                 }
             })
         }
+        windowManager.addView(overlayView, p)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(invalidator)
+        try { reader?.stop() } catch (_: Throwable) { }
+        try {
+            (getSystemService(Context.INPUT_SERVICE) as InputManager)
+                .unregisterInputDeviceListener(inputManagerListener)
+        } catch (_: Throwable) { }
+        try { overlayView?.let { windowManager.removeView(it) } } catch (_: Throwable) { }
+        overlayView = null
+        InputState.clearAll()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                "overlay_keys",
+                "Overlay Keys",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, "overlay_keys")
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return builder
+            .setContentTitle("Overlay Keys")
+            .setContentText("Monitor de inputs ativo")
+            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setOngoing(true)
+            .build()
+    }
+}
