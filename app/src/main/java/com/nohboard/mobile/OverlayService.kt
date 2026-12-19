@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.hardware.input.InputManager
 import android.os.Build
@@ -38,6 +40,12 @@ class OverlayService : Service() {
         override fun onInputDeviceChanged(deviceId: Int) = refreshDevices()
     }
 
+    private val configReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            applyConfigLive()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         try {
@@ -49,12 +57,27 @@ class OverlayService : Service() {
             im.registerInputDeviceListener(inputManagerListener, null)
             refreshDevices()
 
+            registerReceiver(configReceiver, IntentFilter("com.nohboard.mobile.CONFIG_CHANGED"))
+
             addOverlay()
             startShizukuReader()
             handler.post(invalidator)
         } catch (t: Throwable) {
             stopSelf()
         }
+    }
+
+    private fun applyConfigLive() {
+        val cfg = OverlayConfig.load(this)
+        InputState.liveConfig = cfg
+        params?.let { p ->
+            p.x = cfg.posX
+            p.y = cfg.posY
+            overlayView?.let { windowManager.updateViewLayout(it, p) }
+        }
+        overlayView?.alpha = cfg.alpha
+        overlayView?.reloadConfig()
+        overlayView?.invalidate()
     }
 
     private fun refreshDevices() {
@@ -93,6 +116,7 @@ class OverlayService : Service() {
 
     private fun addOverlay() {
         val cfg = OverlayConfig.load(this)
+        InputState.liveConfig = cfg
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -160,6 +184,7 @@ class OverlayService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(invalidator)
+        try { unregisterReceiver(configReceiver) } catch (_: Throwable) { }
         try { reader?.stop() } catch (_: Throwable) { }
         try {
             (getSystemService(Context.INPUT_SERVICE) as InputManager)
