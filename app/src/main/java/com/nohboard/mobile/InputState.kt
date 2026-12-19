@@ -10,6 +10,8 @@ object InputState {
     val mouseLeft = AtomicBoolean(false)
     val mouseRight = AtomicBoolean(false)
     val mouseMiddle = AtomicBoolean(false)
+    val mouseSide1 = AtomicBoolean(false)
+    val mouseSide2 = AtomicBoolean(false)
     val scrollUp = AtomicBoolean(false)
     val scrollDown = AtomicBoolean(false)
 
@@ -30,6 +32,8 @@ object InputState {
         mouseLeft.set(false)
         mouseRight.set(false)
         mouseMiddle.set(false)
+        mouseSide1.set(false)
+        mouseSide2.set(false)
         scrollUp.set(false)
         scrollDown.set(false)
     }
