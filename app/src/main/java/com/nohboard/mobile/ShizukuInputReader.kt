@@ -72,7 +72,6 @@ class ShizukuInputReader(
         val value = parts.getOrNull(typeIdx + 2) ?: return
 
         val isDown = value == "DOWN" || value == "1" || value == "00000001"
-        val isUp = value == "UP" || value == "0" || value == "00000000"
 
         if (type == "EV_KEY") {
             when (code) {
@@ -81,6 +80,7 @@ class ShizukuInputReader(
                 "BTN_MIDDLE" -> onMouseMiddle(isDown)
                 "BTN_SIDE" -> onMouseSide1(isDown)
                 "BTN_EXTRA" -> onMouseSide2(isDown)
+                "BTN_MOUSE" -> onMouseLeft(isDown)
                 else -> if (code.startsWith("KEY_")) {
                     val kc = InputState.kernelCodeToAndroidKey(code)
                     if (kc != null) onKeyEvent(kc, isDown)
