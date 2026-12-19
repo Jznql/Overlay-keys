@@ -15,7 +15,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.WindowManager
-import androidx.core.app.NotificationCompat
 
 class OverlayService : Service() {
 
@@ -136,11 +135,18 @@ class OverlayService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification =
-        NotificationCompat.Builder(this, "overlay_keys")
+    private fun buildNotification(): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, "overlay_keys")
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return builder
             .setContentTitle("Overlay Keys")
             .setContentText("Monitor de inputs ativo")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setOngoing(true)
             .build()
+    }
 }
