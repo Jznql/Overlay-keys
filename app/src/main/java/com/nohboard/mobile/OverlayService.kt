@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.view.Gravity
 import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 
 class OverlayService : Service() {
@@ -21,6 +23,7 @@ class OverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var overlayView: NohBoardView? = null
     private var reader: ShizukuInputReader? = null
+    private var params: WindowManager.LayoutParams? = null
     private val handler = Handler(Looper.getMainLooper())
     private val invalidator = object : Runnable {
         override fun run() {
@@ -89,7 +92,8 @@ class OverlayService : Service() {
     }
 
     private fun addOverlay() {
-        val params = WindowManager.LayoutParams(
+        val cfg = OverlayConfig.load(this)
+        params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -103,52 +107,37 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 60
-            y = 120
+            x = cfg.posX
+            y = cfg.posY
         }
 
-        overlayView = NohBoardView(this).apply { alpha = 0.90f }
-        windowManager.addView(overlayView, params)
-    }
+        overlayView = NohBoardView(this).apply {
+            alpha = cfg.alpha
+            setOnTouchListener(object : View.OnTouchListener {
+                private var downX = 0f
+                private var downY = 0f
+                private var startX = 0
+                private var startY = 0
+                private var moved = false
 
-    override fun onDestroy() {
-        super.onDestroy()
-        handler.removeCallbacks(invalidator)
-        try { reader?.stop() } catch (_: Throwable) { }
-        try {
-            (getSystemService(Context.INPUT_SERVICE) as InputManager)
-                .unregisterInputDeviceListener(inputManagerListener)
-        } catch (_: Throwable) { }
-        try { overlayView?.let { windowManager.removeView(it) } } catch (_: Throwable) { }
-        overlayView = null
-        InputState.clearAll()
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(
-                "overlay_keys",
-                "Overlay Keys",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
-        }
-    }
-
-    private fun buildNotification(): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, "overlay_keys")
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-        return builder
-            .setContentTitle("Overlay Keys")
-            .setContentText("Monitor de inputs ativo")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setOngoing(true)
-            .build()
-    }
-}
+                override fun onTouch(v: View, event: MotionEvent): Boolean {
+                    val p = params ?: return false
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> {
+                            downX = event.rawX
+                            downY = event.rawY
+                            startX = p.x
+                            startY = p.y
+                            moved = false
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            val dx = event.rawX - downX
+                            val dy = event.rawY - downY
+                            if (dx * dx + dy * dy > 16f * 16f) {
+                                moved = true
+                                p.x = startX + dx.toInt()
+                                p.y = startY + dy.toInt()
+                                windowManager.updateViewLayout(v, p)
+                            }
+                        }
+                        MotionEvent.
