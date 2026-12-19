@@ -1,6 +1,7 @@
 package com.nohboard.mobile
 
 import android.content.pm.PackageManager
+import rikka.shizuku.Shizuku
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -23,7 +24,7 @@ class ShizukuInputReader(
             try {
                 val cmd = arrayOf("sh", "-c", "getevent -lt")
                 process = if (isShizukuAvailable()) {
-                    newShizukuProcess(cmd)
+                    Shizuku.newProcess(cmd, null, null)
                 } else {
                     ProcessBuilder(*cmd).redirectErrorStream(true).start()
                 }
@@ -82,25 +83,10 @@ class ShizukuInputReader(
         }
     }
 
-    private fun newShizukuProcess(cmd: Array<String>): Process {
-        val clazz = Class.forName("rikka.shizuku.Shizuku")
-        val method = clazz.getMethod(
-            "newProcess",
-            Array<String>::class.java,
-            Array<String>::class.java,
-            String::class.java
-        )
-        return method.invoke(null, cmd, null, null) as Process
-    }
-
     companion object {
         fun isShizukuAvailable(): Boolean {
             return try {
-                val clazz = Class.forName("rikka.shizuku.Shizuku")
-                val ping = clazz.getMethod("pingBinder").invoke(null) as Boolean
-                if (!ping) return false
-                val check = clazz.getMethod("checkSelfPermission").invoke(null) as Int
-                check == PackageManager.PERMISSION_GRANTED
+                Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
             } catch (_: Throwable) {
                 false
             }
