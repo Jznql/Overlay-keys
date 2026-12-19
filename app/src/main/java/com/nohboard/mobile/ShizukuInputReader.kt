@@ -1,6 +1,6 @@
 package com.nohboard.mobile
 
-import rikka.shizuku.Shizuku
+import android.content.pm.PackageManager
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -21,9 +21,12 @@ class ShizukuInputReader(
         running = true
         Thread {
             try {
-                process = ProcessBuilder("sh", "-c", "getevent -lt")
-                    .redirectErrorStream(true)
-                    .start()
+                val cmd = arrayOf("sh", "-c", "getevent -lt")
+                process = if (isShizukuAvailable()) {
+                    newShizukuProcess(cmd)
+                } else {
+                    ProcessBuilder(*cmd).redirectErrorStream(true).start()
+                }
                 reader = BufferedReader(InputStreamReader(process!!.inputStream))
                 val br = reader ?: return@Thread
                 while (running) {
@@ -49,15 +52,21 @@ class ShizukuInputReader(
     }
 
     private fun parseLine(line: String) {
-        val parts = line.trim().split(Regex("\\s+"))
-        if (parts.size < 6) return
+        val clean = line.trim()
+        if (clean.isEmpty()) return
+        if (clean.startsWith("add device")) return
+        if (clean.startsWith("name:")) return
 
-        val type = parts[3]
-        val code = parts[4]
-        val value = parts.last()
+        val parts = clean.split(Regex("\\s+"))
+        val typeIdx = parts.indexOfFirst { it == "EV_KEY" || it == "EV_REL" || it == "EV_ABS" }
+        if (typeIdx < 0 || typeIdx + 2 >= parts.size) return
+
+        val type = parts[typeIdx]
+        val code = parts[typeIdx + 1]
+        val value = parts[typeIdx + 2]
 
         if (type == "EV_KEY") {
-            val pressed = value == "DOWN"
+            val pressed = value == "DOWN" || value == "00000001"
             when {
                 code == "BTN_LEFT" -> onMouseLeft(pressed)
                 code == "BTN_RIGHT" -> onMouseRight(pressed)
@@ -68,17 +77,30 @@ class ShizukuInputReader(
                 }
             }
         } else if (type == "EV_REL" && code == "REL_WHEEL") {
-            val up = value == "1"
-            val down = value == "-1"
-            if (up) onScroll(true)
-            if (down) onScroll(false)
+            if (value == "1" || value == "00000001") onScroll(true)
+            if (value == "-1" || value == "ffffffff") onScroll(false)
         }
+    }
+
+    private fun newShizukuProcess(cmd: Array<String>): Process {
+        val clazz = Class.forName("rikka.shizuku.Shizuku")
+        val method = clazz.getMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        return method.invoke(null, cmd, null, null) as Process
     }
 
     companion object {
         fun isShizukuAvailable(): Boolean {
             return try {
-                Shizuku.pingBinder() && Shizuku.getVersion() > 0
+                val clazz = Class.forName("rikka.shizuku.Shizuku")
+                val ping = clazz.getMethod("pingBinder").invoke(null) as Boolean
+                if (!ping) return false
+                val check = clazz.getMethod("checkSelfPermission").invoke(null) as Int
+                check == PackageManager.PERMISSION_GRANTED
             } catch (_: Throwable) {
                 false
             }
