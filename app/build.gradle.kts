@@ -11,8 +11,8 @@ android {
         applicationId = "com.nohboard.mobile"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {
@@ -36,6 +36,5 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.12.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
 }
