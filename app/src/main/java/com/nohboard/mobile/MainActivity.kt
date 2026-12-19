@@ -11,14 +11,29 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
 
     private lateinit var status: TextView
     private val SHIZUKU_REQ = 1001
 
+    private val permissionListener =
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == SHIZUKU_REQ) {
+                status.text = if (grantResult == PackageManager.PERMISSION_GRANTED)
+                    "Shizuku concedido. Inicie o overlay."
+                else
+                    "Shizuku negado."
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        try {
+            Shizuku.addRequestPermissionResultListener(permissionListener)
+        } catch (_: Throwable) { }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -33,18 +48,14 @@ class MainActivity : Activity() {
         val btnOverlay = Button(this).apply {
             text = "1. PERMISSÃO DE SOBREPOSIÇÃO"
             setOnClickListener {
-                try {
-                    if (!Settings.canDrawOverlays(this@MainActivity)) {
-                        startActivity(
-                            Intent(
-                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:$packageName")
-                            )
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
                         )
-                    } else status.text = "Sobreposição: OK"
-                } catch (t: Throwable) {
-                    status.text = "Erro: ${t.javaClass.simpleName}"
-                }
+                    )
+                } else status.text = "Sobreposição: OK"
             }
         }
 
@@ -56,42 +67,34 @@ class MainActivity : Activity() {
         val btnNotif = Button(this).apply {
             text = "3. PERMISSÃO DE NOTIFICAÇÃO (ANDROID 13+)"
             setOnClickListener {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2002)
-                    }
-                } catch (_: Throwable) { }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2002)
+                }
             }
         }
 
         val btnStart = Button(this).apply {
             text = "4. INICIAR OVERLAY"
             setOnClickListener {
-                try {
-                    if (!Settings.canDrawOverlays(this@MainActivity)) {
-                        status.text = "Conceda a permissão de sobreposição primeiro."
-                        return@setOnClickListener
-                    }
-                    val intent = Intent(this@MainActivity, OverlayService::class.java)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        startForegroundService(intent)
-                    } else {
-                        startService(intent)
-                    }
-                    status.text = "Overlay iniciado. Abra o jogo e teste."
-                } catch (t: Throwable) {
-                    status.text = "Erro ao iniciar: ${t.javaClass.simpleName}"
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    status.text = "Conceda a permissão de sobreposição primeiro."
+                    return@setOnClickListener
                 }
+                val intent = Intent(this@MainActivity, OverlayService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent)
+                } else {
+                    startService(intent)
+                }
+                status.text = "Overlay iniciado. Abra o jogo e teste."
             }
         }
 
         val btnStop = Button(this).apply {
             text = "5. PARAR OVERLAY"
             setOnClickListener {
-                try {
-                    stopService(Intent(this@MainActivity, OverlayService::class.java))
-                    status.text = "Overlay parado."
-                } catch (_: Throwable) { }
+                stopService(Intent(this@MainActivity, OverlayService::class.java))
+                status.text = "Overlay parado."
             }
         }
 
@@ -110,30 +113,30 @@ class MainActivity : Activity() {
 
     private fun requestShizuku() {
         try {
-            val shizukuClass = Class.forName("rikka.shizuku.Shizuku")
-            val ping = shizukuClass.getMethod("pingBinder").invoke(null) as Boolean
-            if (!ping) {
+            if (!Shizuku.pingBinder()) {
                 status.text = "Shizuku não está rodando. Abra o app Shizuku e inicie o serviço."
                 return
             }
-            val preV11 = shizukuClass.getMethod("isPreV11").invoke(null) as Boolean
-            if (preV11) {
+            if (Shizuku.isPreV11()) {
                 status.text = "Shizuku anterior à v11. Atualize o app Shizuku."
                 return
             }
-            val checkSelf = shizukuClass.getMethod("checkSelfPermission").invoke(null) as Int
-            if (checkSelf == PackageManager.PERMISSION_GRANTED) {
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 status.text = "Shizuku já concedido."
                 return
             }
-            val rationale = shizukuClass.getMethod("shouldShowRequestPermissionRationale").invoke(null) as Boolean
-            if (rationale) {
+            if (Shizuku.shouldShowRequestPermissionRationale()) {
                 status.text = "Permissão recusada antes. Habilite no app Shizuku."
                 return
             }
-            shizukuClass.getMethod("requestPermission", Int::class.javaPrimitiveType).invoke(null, SHIZUKU_REQ)
+            Shizuku.requestPermission(SHIZUKU_REQ)
         } catch (t: Throwable) {
             status.text = "Shizuku indisponível: ${t.javaClass.simpleName}"
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try { Shizuku.removeRequestPermissionResultListener(permissionListener) } catch (_: Throwable) { }
     }
 }
