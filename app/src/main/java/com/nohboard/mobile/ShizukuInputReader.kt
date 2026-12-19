@@ -24,7 +24,7 @@ class ShizukuInputReader(
             try {
                 val cmd = arrayOf("sh", "-c", "getevent -lt")
                 process = if (isShizukuAvailable()) {
-                    Shizuku.newProcess(cmd, null, null)
+                    newShizukuProcess(cmd)
                 } else {
                     ProcessBuilder(*cmd).redirectErrorStream(true).start()
                 }
@@ -81,6 +81,18 @@ class ShizukuInputReader(
             if (value == "1" || value == "00000001") onScroll(true)
             if (value == "-1" || value == "ffffffff") onScroll(false)
         }
+    }
+
+    private fun newShizukuProcess(cmd: Array<String>): Process {
+        val clazz = Class.forName("rikka.shizuku.Shizuku")
+        val method = clazz.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(null, cmd, null, null) as Process
     }
 
     companion object {
