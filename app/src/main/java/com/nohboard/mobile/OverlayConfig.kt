@@ -32,6 +32,10 @@ data class OverlayConfig(
         p.apply()
     }
 
+    fun pushLive() {
+        InputState.liveConfig = this.copy()
+    }
+
     companion object {
         fun load(ctx: Context): OverlayConfig {
             val p = ctx.getSharedPreferences("overlay_cfg", Context.MODE_PRIVATE)
