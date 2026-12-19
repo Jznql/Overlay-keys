@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
@@ -122,8 +121,8 @@ class MainActivity : Activity() {
 
         root.addView(TextView(this).apply { text = "ESCALA (tamanho)" })
         root.addView(SeekBar(this).apply {
-            max = 200
-            progress = ((cfg.scale - 0.5f) * 100).toInt().coerceIn(0, 200)
+            max = 150
+            progress = ((cfg.scale - 0.5f) * 100).toInt().coerceIn(0, 150)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
                     cfg.scale = 0.5f + value / 100f
@@ -146,44 +145,19 @@ class MainActivity : Activity() {
             })
         })
 
-        root.addView(TextView(this).apply { text = "COR ATIVA (hex)" })
+        root.addView(TextView(this).apply { text = "COR ATIVA" })
         val activeHex = TextView(this).apply { text = "#C8B400"; textSize = 18f }
         root.addView(activeHex)
-        root.addView(Button(this).apply {
-            text = "AMARELO NOHBORD"
-            setOnClickListener {
-                cfg.activeColor = Color.parseColor("#C8B400")
-                activeHex.text = "#C8B400"
-            }
-        })
-        root.addView(Button(this).apply {
-            text = "VERMELHO"
-            setOnClickListener {
-                cfg.activeColor = Color.parseColor("#E53935")
-                activeHex.text = "#E53935"
-            }
-        })
-        root.addView(Button(this).apply {
-            text = "CIANO"
-            setOnClickListener {
-                cfg.activeColor = Color.parseColor("#00E5FF")
-                activeHex.text = "#00E5FF"
-            }
-        })
-        root.addView(Button(this).apply {
-            text = "VERDE"
-            setOnClickListener {
-                cfg.activeColor = Color.parseColor("#43A047")
-                activeHex.text = "#43A047"
-            }
-        })
-        root.addView(Button(this).apply {
-            text = "BRANCO"
-            setOnClickListener {
-                cfg.activeColor = Color.WHITE
-                activeHex.text = "#FFFFFF"
-            }
-        })
+        val colors = listOf("#C8B400", "#E53935", "#00E5FF", "#43A047", "#FFFFFF", "#FF9800", "#9C27B0")
+        for (c in colors) {
+            root.addView(Button(this).apply {
+                text = c
+                setOnClickListener {
+                    cfg.activeColor = Color.parseColor(c)
+                    activeHex.text = c
+                }
+            })
+        }
 
         root.addView(TextView(this).apply { text = "ESPESSURA DA BORDA" })
         root.addView(SeekBar(this).apply {
@@ -199,18 +173,18 @@ class MainActivity : Activity() {
         })
 
         root.addView(Button(this).apply {
-            text = if (cfg.showStatus) "STATUS: LIGADO (toque para desligar)" else "STATUS: DESLIGADO (toque para ligar)"
+            text = if (cfg.showStatus) "STATUS: LIGADO" else "STATUS: DESLIGADO"
             setOnClickListener {
                 cfg.showStatus = !cfg.showStatus
-                text = if (cfg.showStatus) "STATUS: LIGADO (toque para desligar)" else "STATUS: DESLIGADO (toque para ligar)"
+                text = if (cfg.showStatus) "STATUS: LIGADO" else "STATUS: DESLIGADO"
             }
         })
 
         root.addView(Button(this).apply {
-            text = if (cfg.showExtraButtons) "LATERAIS: LIGADO (toque para desligar)" else "LATERAIS: DESLIGADO (toque para ligar)"
+            text = if (cfg.showExtraButtons) "LATERAIS: LIGADO" else "LATERAIS: DESLIGADO"
             setOnClickListener {
                 cfg.showExtraButtons = !cfg.showExtraButtons
-                text = if (cfg.showExtraButtons) "LATERAIS: LIGADO (toque para desligar)" else "LATERAIS: DESLIGADO (toque para ligar)"
+                text = if (cfg.showExtraButtons) "LATERAIS: LIGADO" else "LATERAIS: DESLIGADO"
             }
         })
 
