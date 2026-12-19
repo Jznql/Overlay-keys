@@ -10,11 +10,28 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 
-class NohBoardView(context: Context) : View(context) {
+class NohBoardView(context: Context, private val previewMode: Boolean = false) : View(context) {
 
     data class KeyDef(val label: String, val keyCode: Int, val x: Float, val y: Float, val w: Float, val h: Float)
 
-    private var config = OverlayConfig.load(context)
+    private var localConfig = OverlayConfig.load(context)
+
+    private fun currentConfig(): OverlayConfig {
+        if (previewMode) return localConfig
+        return InputState.liveConfig ?: localConfig
+    }
+
+    fun reloadConfig() {
+        localConfig = OverlayConfig.load(context)
+        requestLayout()
+        invalidate()
+    }
+
+    fun applyPreviewConfig(c: OverlayConfig) {
+        localConfig = c
+        requestLayout()
+        invalidate()
+    }
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -65,30 +82,23 @@ class NohBoardView(context: Context) : View(context) {
     init {
         isFocusable = true
         isFocusableInTouchMode = true
-        borderPaint.strokeWidth = config.borderWidth
-    }
-
-    fun reloadConfig() {
-        config = OverlayConfig.load(context)
-        borderPaint.strokeWidth = config.borderWidth
-        requestLayout()
-        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val sc = config.scale
+        val cfg = currentConfig()
+        val sc = cfg.scale
 
         canvas.save()
         canvas.scale(sc, sc)
 
-        val keys = if (config.profile == "compact") compactKeys else fnafKeys
-        val active = config.activeColor
-        val idle = config.idleColor
-        val border = config.borderColor
+        val keys = if (cfg.profile == "compact") compactKeys else fnafKeys
+        val active = cfg.activeColor
+        val idle = cfg.idleColor
+        val border = cfg.borderColor
 
         borderPaint.color = border
-        borderPaint.strokeWidth = config.borderWidth / sc
+        borderPaint.strokeWidth = cfg.borderWidth / sc
 
         for (k in keys) {
             val rect = RectF(k.x, k.y, k.x + k.w, k.y + k.h)
@@ -101,14 +111,14 @@ class NohBoardView(context: Context) : View(context) {
             canvas.drawText(k.label, rect.centerX(), ty, textPaint)
         }
 
-        if (config.profile == "fnaf") {
+        if (cfg.profile == "fnaf") {
             drawFnafMouse(canvas, active, idle, border)
             drawFnafBars(canvas, active, border)
         } else {
-            drawCompactMouse(canvas, active, idle, border)
+            drawCompactMouse(canvas, active, idle, border, cfg)
         }
 
-        if (config.showStatus) {
+        if (cfg.showStatus && !previewMode) {
             smallPaint.color = Color.WHITE
             val status = buildString {
                 append("KB: ")
@@ -116,9 +126,9 @@ class NohBoardView(context: Context) : View(context) {
                 append(" | Mouse: ")
                 append(InputState.connectedMouse ?: "off")
                 append(" | Perfil: ")
-                append(config.profile)
+                append(cfg.profile)
             }
-            canvas.drawText(status, 20f, (if (config.profile == "fnaf") 470f else 520f), smallPaint)
+            canvas.drawText(status, 20f, (if (cfg.profile == "fnaf") 470f else 520f), smallPaint)
         }
 
         canvas.restore()
@@ -180,7 +190,7 @@ class NohBoardView(context: Context) : View(context) {
         canvas.drawRoundRect(scroll, 8f, 8f, borderPaint)
     }
 
-    private fun drawCompactMouse(canvas: Canvas, active: Int, idle: Int, border: Int) {
+    private fun drawCompactMouse(canvas: Canvas, active: Int, idle: Int, border: Int, cfg: OverlayConfig) {
         val mouseX = 380f
         val mouseY = 80f
         val mouseW = 150f
@@ -207,7 +217,7 @@ class NohBoardView(context: Context) : View(context) {
         canvas.drawRoundRect(scroll, 7f, 7f, keyPaint)
         canvas.drawRoundRect(scroll, 7f, 7f, borderPaint)
 
-        if (config.showExtraButtons) {
+        if (cfg.showExtraButtons) {
             val side1 = RectF(mouseX - 30f, mouseY + 80f, mouseX + 5f, mouseY + 130f)
             val side2 = RectF(mouseX - 30f, mouseY + 140f, mouseX + 5f, mouseY + 190f)
             keyPaint.color = if (InputState.mouseSide1.get()) active else idle
@@ -246,24 +256,30 @@ class NohBoardView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val baseW = if (config.profile == "fnaf") 800 else 580
-        val baseH = if (config.profile == "fnaf") 500 else 560
-        setMeasuredDimension((baseW * config.scale).toInt(), (baseH * config.scale).toInt())
+        val cfg = currentConfig()
+        val baseW = if (cfg.profile == "fnaf") 800 else 580
+        val baseH = if (cfg.profile == "fnaf") 500 else 560
+        val w = (baseW * cfg.scale).toInt().coerceAtLeast(1)
+        val h = (baseH * cfg.scale).toInt().coerceAtLeast(1)
+        setMeasuredDimension(w, h)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (previewMode) return false
         InputState.setKey(keyCode, true)
         invalidate()
         return true
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (previewMode) return false
         InputState.setKey(keyCode, false)
         invalidate()
         return true
     }
 
     override fun onGenericMotionEvent(event: MotionEvent?): Boolean {
+        if (previewMode) return super.onGenericMotionEvent(event)
         if (event == null) return false
         if (event.action == MotionEvent.ACTION_SCROLL) {
             val v = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
