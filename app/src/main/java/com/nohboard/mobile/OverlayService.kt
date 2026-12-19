@@ -93,7 +93,7 @@ class OverlayService : Service() {
 
     private fun addOverlay() {
         val cfg = OverlayConfig.load(this)
-        params = WindowManager.LayoutParams(
+        val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -110,6 +110,7 @@ class OverlayService : Service() {
             x = cfg.posX
             y = cfg.posY
         }
+        params = p
 
         overlayView = NohBoardView(this).apply {
             alpha = cfg.alpha
@@ -121,13 +122,13 @@ class OverlayService : Service() {
                 private var moved = false
 
                 override fun onTouch(v: View, event: MotionEvent): Boolean {
-                    val p = params ?: return false
+                    val lp = params ?: return false
                     when (event.action) {
                         MotionEvent.ACTION_DOWN -> {
                             downX = event.rawX
                             downY = event.rawY
-                            startX = p.x
-                            startY = p.y
+                            startX = lp.x
+                            startY = lp.y
                             moved = false
                         }
                         MotionEvent.ACTION_MOVE -> {
@@ -135,17 +136,17 @@ class OverlayService : Service() {
                             val dy = event.rawY - downY
                             if (dx * dx + dy * dy > 16f * 16f) {
                                 moved = true
-                                p.x = startX + dx.toInt()
-                                p.y = startY + dy.toInt()
-                                windowManager.updateViewLayout(v, p)
+                                lp.x = startX + dx.toInt()
+                                lp.y = startY + dy.toInt()
+                                windowManager.updateViewLayout(v, lp)
                             }
                         }
                         MotionEvent.ACTION_UP -> {
                             if (moved) {
-                                val cfg = OverlayConfig.load(this@OverlayService)
-                                cfg.posX = p.x
-                                cfg.posY = p.y
-                                cfg.save(this@OverlayService)
+                                val c = OverlayConfig.load(this@OverlayService)
+                                c.posX = lp.x
+                                c.posY = lp.y
+                                c.save(this@OverlayService)
                             }
                         }
                     }
@@ -153,47 +154,3 @@ class OverlayService : Service() {
                 }
             })
         }
-        windowManager.addView(overlayView, params)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        handler.removeCallbacks(invalidator)
-        try { reader?.stop() } catch (_: Throwable) { }
-        try {
-            (getSystemService(Context.INPUT_SERVICE) as InputManager)
-                .unregisterInputDeviceListener(inputManagerListener)
-        } catch (_: Throwable) { }
-        try { overlayView?.let { windowManager.removeView(it) } } catch (_: Throwable) { }
-        overlayView = null
-        InputState.clearAll()
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(
-                "overlay_keys",
-                "Overlay Keys",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
-        }
-    }
-
-    private fun buildNotification(): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, "overlay_keys")
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-        return builder
-            .setContentTitle("Overlay Keys")
-            .setContentText("Monitor de inputs ativo")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setOngoing(true)
-            .build()
-    }
-}
