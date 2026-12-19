@@ -94,32 +94,35 @@ class NohBoardView(context: Context) : View(context) {
 
         val side1 = RectF(mouseX - 30f, mouseY + 80f, mouseX + 5f, mouseY + 130f)
         val side2 = RectF(mouseX - 30f, mouseY + 140f, mouseX + 5f, mouseY + 190f)
-        val side1Paint = Paint().apply {
+        canvas.drawRoundRect(side1, 8f, 8f, Paint().apply {
             style = Paint.Style.FILL
             color = if (InputState.mouseSide1.get()) colorActive else colorMouseIdle
-        }
-        val side2Paint = Paint().apply {
+        })
+        canvas.drawRoundRect(side1, 8f, 8f, borderPaint)
+        canvas.drawRoundRect(side2, 8f, 8f, Paint().apply {
             style = Paint.Style.FILL
             color = if (InputState.mouseSide2.get()) colorActive else colorMouseIdle
-        }
-        canvas.drawRoundRect(side1, 8f, 8f, side1Paint)
-        canvas.drawRoundRect(side1, 8f, 8f, borderPaint)
-        canvas.drawRoundRect(side2, 8f, 8f, side2Paint)
+        })
         canvas.drawRoundRect(side2, 8f, 8f, borderPaint)
 
+        textPaint.textSize = 18f
+        textPaint.textAlign = Paint.Align.LEFT
         val status = buildString {
             append("KB: ")
             append(InputState.connectedKeyboard ?: "desconectado")
-            append("  |  Mouse: ")
+            append(" | Mouse: ")
             append(InputState.connectedMouse ?: "desconectado")
         }
-        textPaint.textSize = 20f
-        canvas.drawText(status, 20f, mouseY + mouseH + 50f, textPaint)
+        canvas.drawText(status, 20f, mouseY + mouseH + 40f, textPaint)
+        val raw = InputState.lastRawEvent
+        val shortRaw = if (raw.length > 70) raw.takeLast(70) else raw
+        canvas.drawText("EV: $shortRaw", 20f, mouseY + mouseH + 68f, textPaint)
+        textPaint.textAlign = Paint.Align.CENTER
         textPaint.textSize = 26f
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(580, 520)
+        setMeasuredDimension(580, 560)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
