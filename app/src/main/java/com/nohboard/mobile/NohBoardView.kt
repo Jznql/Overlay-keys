@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -12,23 +13,13 @@ import android.view.View
 class NohBoardView(context: Context) : View(context) {
 
     data class KeyDef(val label: String, val keyCode: Int, val x: Float, val y: Float, val w: Float, val h: Float)
+    data class BarDef(val label: String, val x: Float, val y: Float, val w: Float, val h: Float, val active: () -> Boolean)
 
-    private val keys: List<KeyDef> = listOf(
-        KeyDef("W", KeyEvent.KEYCODE_W, 60f, 60f, 90f, 90f),
-        KeyDef("A", KeyEvent.KEYCODE_A, 0f, 160f, 90f, 90f),
-        KeyDef("S", KeyEvent.KEYCODE_S, 60f, 160f, 90f, 90f),
-        KeyDef("D", KeyEvent.KEYCODE_D, 120f, 160f, 90f, 90f),
-        KeyDef("SHIFT", KeyEvent.KEYCODE_SHIFT_LEFT, 0f, 260f, 110f, 70f),
-        KeyDef("CTRL", KeyEvent.KEYCODE_CTRL_LEFT, 120f, 260f, 100f, 70f),
-        KeyDef("ALT", KeyEvent.KEYCODE_ALT_LEFT, 230f, 260f, 90f, 70f),
-        KeyDef("SPACE", KeyEvent.KEYCODE_SPACE, 60f, 340f, 260f, 60f)
-    )
+    private var config = OverlayConfig.load(context)
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = Color.WHITE
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -42,91 +33,233 @@ class NohBoardView(context: Context) : View(context) {
         textAlign = Paint.Align.LEFT
     }
 
-    private val colorIdle = Color.parseColor("#2A2A2A")
-    private val colorActive = Color.parseColor("#C8B400")
-    private val colorMouseIdle = Color.parseColor("#1A1A1A")
+    private val fnafKeys: List<KeyDef> = listOf(
+        KeyDef("1", KeyEvent.KEYCODE_1, 230f, 20f, 70f, 65f),
+        KeyDef("2", KeyEvent.KEYCODE_2, 305f, 20f, 70f, 65f),
+        KeyDef("3", KeyEvent.KEYCODE_3, 380f, 20f, 70f, 65f),
+        KeyDef("4", KeyEvent.KEYCODE_4, 455f, 20f, 70f, 65f),
+        KeyDef("5", KeyEvent.KEYCODE_5, 530f, 20f, 70f, 65f),
+        KeyDef("6", KeyEvent.KEYCODE_6, 605f, 20f, 70f, 65f),
+        KeyDef("W", KeyEvent.KEYCODE_W, 230f, 90f, 70f, 65f),
+        KeyDef("0", KeyEvent.KEYCODE_0, 605f, 90f, 70f, 65f),
+        KeyDef("A", KeyEvent.KEYCODE_A, 230f, 160f, 70f, 65f),
+        KeyDef("S", KeyEvent.KEYCODE_S, 305f, 160f, 70f, 65f),
+        KeyDef("D", KeyEvent.KEYCODE_D, 380f, 160f, 70f, 65f),
+        KeyDef("F", KeyEvent.KEYCODE_F, 455f, 160f, 70f, 65f),
+        KeyDef("L", KeyEvent.KEYCODE_L, 605f, 160f, 70f, 65f),
+        KeyDef("Enter", KeyEvent.KEYCODE_ENTER, 680f, 160f, 110f, 65f),
+        KeyDef("Z", KeyEvent.KEYCODE_Z, 230f, 230f, 70f, 65f),
+        KeyDef("X", KeyEvent.KEYCODE_X, 305f, 230f, 70f, 65f),
+        KeyDef("C", KeyEvent.KEYCODE_C, 380f, 230f, 70f, 65f),
+        KeyDef("SPACE", KeyEvent.KEYCODE_SPACE, 230f, 300f, 215f, 60f)
+    )
 
-    private val mouseX = 380f
-    private val mouseY = 80f
-    private val mouseW = 150f
-    private val mouseH = 260f
+    private val compactKeys: List<KeyDef> = listOf(
+        KeyDef("W", KeyEvent.KEYCODE_W, 60f, 60f, 90f, 90f),
+        KeyDef("A", KeyEvent.KEYCODE_A, 0f, 160f, 90f, 90f),
+        KeyDef("S", KeyEvent.KEYCODE_S, 60f, 160f, 90f, 90f),
+        KeyDef("D", KeyEvent.KEYCODE_D, 120f, 160f, 90f, 90f),
+        KeyDef("SHIFT", KeyEvent.KEYCODE_SHIFT_LEFT, 0f, 260f, 110f, 70f),
+        KeyDef("CTRL", KeyEvent.KEYCODE_CTRL_LEFT, 120f, 260f, 100f, 70f),
+        KeyDef("ALT", KeyEvent.KEYCODE_ALT_LEFT, 230f, 260f, 90f, 70f),
+        KeyDef("SPACE", KeyEvent.KEYCODE_SPACE, 60f, 340f, 260f, 60f)
+    )
+
+    private val fnafBars: List<BarDef> = listOf(
+        BarDef("usage", 30f, 330f, 180f, 14f) { InputState.usagePercent.get() },
+        BarDef("noise", 30f, 385f, 180f, 14f) { InputState.noisePercent.get() }
+    )
 
     init {
         isFocusable = true
         isFocusableInTouchMode = true
+        borderPaint.strokeWidth = config.borderWidth
+    }
+
+    fun reloadConfig() {
+        config = OverlayConfig.load(context)
+        borderPaint.strokeWidth = config.borderWidth
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val sc = config.scale
+
+        canvas.save()
+        canvas.scale(sc, sc)
+
+        val keys = if (config.profile == "compact") compactKeys else fnafKeys
+
+        val active = config.activeColor
+        val idle = config.idleColor
+        val border = config.borderColor
+
+        borderPaint.color = border
+        borderPaint.strokeWidth = config.borderWidth / sc
+
+        textPaint.color = Color.WHITE
+        textPaint.isFakeBoldText = true
 
         for (k in keys) {
             val rect = RectF(k.x, k.y, k.x + k.w, k.y + k.h)
-            keyPaint.color = if (InputState.isKeyPressed(k.keyCode)) colorActive else colorIdle
-            canvas.drawRoundRect(rect, 10f, 10f, keyPaint)
-            canvas.drawRoundRect(rect, 10f, 10f, borderPaint)
+            keyPaint.color = if (InputState.isKeyPressed(k.keyCode)) active else idle
+            canvas.drawRoundRect(rect, 6f, 6f, keyPaint)
+            canvas.drawRoundRect(rect, 6f, 6f, borderPaint)
+            textPaint.textSize = if (k.label.length > 2) 20f else 26f
             val ty = rect.centerY() + textPaint.textSize / 3
             canvas.drawText(k.label, rect.centerX(), ty, textPaint)
         }
 
+        if (config.profile == "fnaf") {
+            drawFnafMouse(canvas, active, idle, border)
+            drawFnafBars(canvas, active, border)
+        } else {
+            drawCompactMouse(canvas, active, idle, border)
+        }
+
+        if (config.showStatus) {
+            smallPaint.color = Color.WHITE
+            val status = buildString {
+                append("KB: ")
+                append(InputState.connectedKeyboard ?: "off")
+                append(" | Mouse: ")
+                append(InputState.connectedMouse ?: "off")
+                append(" | Perfil: ")
+                append(config.profile)
+            }
+            canvas.drawText(status, 20f, (if (config.profile == "fnaf") 470f else 520f), smallPaint)
+        }
+
+        canvas.restore()
+    }
+
+    private fun drawFnafMouse(canvas: Canvas, active: Int, idle: Int, border: Int) {
+        val mx = 40f
+        val my = 60f
+        val mw = 130f
+        val mh = 190f
+
+        val body = Path().apply {
+            moveTo(mx + 20f, my)
+            lineTo(mx + mw - 20f, my)
+            quadTo(mx + mw, my, mx + mw, my + 25f)
+            lineTo(mx + mw, my + mh - 30f)
+            quadTo(mx + mw, my + mh, mx + mw - 25f, my + mh)
+            lineTo(mx + 25f, my + mh)
+            quadTo(mx, my + mh, mx, my + mh - 30f)
+            lineTo(mx, my + 25f)
+            quadTo(mx, my, mx + 20f, my)
+            close()
+        }
+
+        keyPaint.color = idle
+        canvas.drawPath(body, keyPaint)
+        borderPaint.color = border
+        canvas.drawPath(body, borderPaint)
+
+        val leftBtn = Path().apply {
+            moveTo(mx + 2f, my + 28f)
+            lineTo(mx + mw / 2 - 6f, my + 28f)
+            lineTo(mx + mw / 2 - 6f, my + 95f)
+            quadTo(mx + mw / 2 - 6f, my + 110f, mx + mw / 2 - 20f, my + 110f)
+            lineTo(mx + 20f, my + 110f)
+            quadTo(mx + 2f, my + 110f, mx + 2f, my + 90f)
+            close()
+        }
+        keyPaint.color = if (InputState.mouseLeft.get()) active else idle
+        canvas.drawPath(leftBtn, keyPaint)
+        canvas.drawPath(leftBtn, borderPaint)
+
+        val rightBtn = Path().apply {
+            moveTo(mx + mw / 2 + 6f, my + 28f)
+            lineTo(mx + mw - 2f, my + 28f)
+            lineTo(mx + mw - 2f, my + 90f)
+            quadTo(mx + mw - 2f, my + 110f, mx + mw - 20f, my + 110f)
+            lineTo(mx + mw / 2 + 20f, my + 110f)
+            quadTo(mx + mw / 2 + 6f, my + 110f, mx + mw / 2 + 6f, my + 95f)
+            close()
+        }
+        keyPaint.color = if (InputState.mouseRight.get()) active else idle
+        canvas.drawPath(rightBtn, keyPaint)
+        canvas.drawPath(rightBtn, borderPaint)
+
+        val scroll = RectF(mx + mw / 2 - 10f, my + 50f, mx + mw / 2 + 10f, my + 105f)
+        keyPaint.color = if (InputState.mouseMiddle.get() || InputState.scrollUp.get() || InputState.scrollDown.get()) active else idle
+        canvas.drawRoundRect(scroll, 8f, 8f, keyPaint)
+        canvas.drawRoundRect(scroll, 8f, 8f, borderPaint)
+    }
+
+    private fun drawCompactMouse(canvas: Canvas, active: Int, idle: Int, border: Int) {
+        val mouseX = 380f
+        val mouseY = 80f
+        val mouseW = 150f
+        val mouseH = 260f
+
         val body = RectF(mouseX, mouseY, mouseX + mouseW, mouseY + mouseH)
-        canvas.drawRoundRect(body, 28f, 28f, Paint().apply {
-            style = Paint.Style.FILL
-            color = colorMouseIdle
-        })
+        keyPaint.color = idle
+        canvas.drawRoundRect(body, 28f, 28f, keyPaint)
+        borderPaint.color = border
         canvas.drawRoundRect(body, 28f, 28f, borderPaint)
 
         val left = RectF(mouseX + 10f, mouseY + 10f, mouseX + mouseW / 2 - 5f, mouseY + 100f)
-        canvas.drawRoundRect(left, 16f, 16f, Paint().apply {
-            style = Paint.Style.FILL
-            color = if (InputState.mouseLeft.get()) colorActive else colorMouseIdle
-        })
+        keyPaint.color = if (InputState.mouseLeft.get()) active else idle
+        canvas.drawRoundRect(left, 16f, 16f, keyPaint)
         canvas.drawRoundRect(left, 16f, 16f, borderPaint)
 
         val right = RectF(mouseX + mouseW / 2 + 5f, mouseY + 10f, mouseX + mouseW - 10f, mouseY + 100f)
-        canvas.drawRoundRect(right, 16f, 16f, Paint().apply {
-            style = Paint.Style.FILL
-            color = if (InputState.mouseRight.get()) colorActive else colorMouseIdle
-        })
+        keyPaint.color = if (InputState.mouseRight.get()) active else idle
+        canvas.drawRoundRect(right, 16f, 16f, keyPaint)
         canvas.drawRoundRect(right, 16f, 16f, borderPaint)
 
         val scroll = RectF(mouseX + mouseW / 2 - 14f, mouseY + 40f, mouseX + mouseW / 2 + 14f, mouseY + 80f)
-        canvas.drawRoundRect(scroll, 7f, 7f, Paint().apply {
-            style = Paint.Style.FILL
-            color = if (InputState.mouseMiddle.get() || InputState.scrollUp.get() || InputState.scrollDown.get())
-                colorActive else Color.parseColor("#3A3A3A")
-        })
+        keyPaint.color = if (InputState.mouseMiddle.get() || InputState.scrollUp.get() || InputState.scrollDown.get()) active else idle
+        canvas.drawRoundRect(scroll, 7f, 7f, keyPaint)
         canvas.drawRoundRect(scroll, 7f, 7f, borderPaint)
 
-        val side1 = RectF(mouseX - 30f, mouseY + 80f, mouseX + 5f, mouseY + 130f)
-        val side2 = RectF(mouseX - 30f, mouseY + 140f, mouseX + 5f, mouseY + 190f)
-        canvas.drawRoundRect(side1, 8f, 8f, Paint().apply {
-            style = Paint.Style.FILL
-            color = if (InputState.mouseSide1.get()) colorActive else colorMouseIdle
-        })
-        canvas.drawRoundRect(side1, 8f, 8f, borderPaint)
-        canvas.drawRoundRect(side2, 8f, 8f, Paint().apply {
-            style = Paint.Style.FILL
-            color = if (InputState.mouseSide2.get()) colorActive else colorMouseIdle
-        })
-        canvas.drawRoundRect(side2, 8f, 8f, borderPaint)
-
-        val status = buildString {
-            append("KB: ")
-            append(InputState.connectedKeyboard ?: "desconectado")
-            append(" | Mouse: ")
-            append(InputState.connectedMouse ?: "desconectado")
+        if (config.showExtraButtons) {
+            val side1 = RectF(mouseX - 30f, mouseY + 80f, mouseX + 5f, mouseY + 130f)
+            val side2 = RectF(mouseX - 30f, mouseY + 140f, mouseX + 5f, mouseY + 190f)
+            keyPaint.color = if (InputState.mouseSide1.get()) active else idle
+            canvas.drawRoundRect(side1, 8f, 8f, keyPaint)
+            canvas.drawRoundRect(side1, 8f, 8f, borderPaint)
+            keyPaint.color = if (InputState.mouseSide2.get()) active else idle
+            canvas.drawRoundRect(side2, 8f, 8f, keyPaint)
+            canvas.drawRoundRect(side2, 8f, 8f, borderPaint)
         }
-        canvas.drawText(status, 20f, mouseY + mouseH + 40f, smallPaint)
+    }
 
-        val raw = InputState.lastRawEvent
-        val line1 = if (raw.length > 95) raw.substring(0, 95) else raw
-        val line2 = if (raw.length > 95) raw.substring(95) else ""
-        canvas.drawText("EV1: $line1", 20f, mouseY + mouseH + 64f, smallPaint)
-        canvas.drawText("EV2: $line2", 20f, mouseY + mouseH + 84f, smallPaint)
+    private fun drawFnafBars(canvas: Canvas, active: Int, border: Int) {
+        for (bar in fnafBars) {
+            val rect = RectF(bar.x, bar.y, bar.x + bar.w, bar.y + bar.h)
+            keyPaint.color = Color.parseColor("#2A2A2A")
+            canvas.drawRoundRect(rect, 3f, 3f, keyPaint)
+            borderPaint.color = border
+            canvas.drawRoundRect(rect, 3f, 3f, borderPaint)
+
+            val fill = if (bar.active()) 0.86f else 0f
+            if (fill > 0f) {
+                val fillRect = RectF(bar.x, bar.y, bar.x + bar.w * fill, bar.y + bar.h)
+                keyPaint.color = active
+                canvas.drawRoundRect(fillRect, 3f, 3f, keyPaint)
+            }
+
+            smallPaint.color = Color.WHITE
+            canvas.drawText(bar.label, bar.x, bar.y - 6f, smallPaint)
+        }
+
+        textPaint.color = Color.WHITE
+        textPaint.textSize = 34f
+        textPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText("86%", 30f, 315f, textPaint)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = 26f
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(900, 580)
+        val baseW = if (config.profile == "fnaf") 800 else 580
+        val baseH = if (config.profile == "fnaf") 500 else 560
+        setMeasuredDimension((baseW * config.scale).toInt(), (baseH * config.scale).toInt())
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
