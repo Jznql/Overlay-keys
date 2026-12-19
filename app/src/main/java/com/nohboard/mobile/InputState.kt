@@ -16,6 +16,9 @@ object InputState {
     val scrollDown = AtomicBoolean(false)
 
     @Volatile
+    var lastRawEvent: String = ""
+
+    @Volatile
     var connectedKeyboard: String? = null
 
     @Volatile
