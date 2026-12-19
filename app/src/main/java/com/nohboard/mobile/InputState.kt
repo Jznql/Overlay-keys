@@ -24,6 +24,12 @@ object InputState {
     @Volatile
     var connectedMouse: String? = null
 
+    @Volatile
+    var overlayRunning: Boolean = false
+
+    @Volatile
+    var liveConfig: OverlayConfig? = null
+
     fun setKey(keyCode: Int, pressed: Boolean) {
         keys[keyCode] = pressed
     }
