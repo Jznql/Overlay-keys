@@ -1,4 +1,3 @@
-// language: Kotlin, file: OverlayService.kt, target: Android API 26+
 package com.nohboard.mobile
 
 import android.app.Notification
