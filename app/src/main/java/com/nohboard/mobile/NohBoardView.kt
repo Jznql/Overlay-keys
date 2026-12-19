@@ -46,6 +46,11 @@ class NohBoardView(context: Context) : View(context) {
     private val mouseW = 150f
     private val mouseH = 260f
 
+    init {
+        isFocusable = true
+        isFocusableInTouchMode = true
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -82,19 +87,25 @@ class NohBoardView(context: Context) : View(context) {
         val scroll = RectF(mouseX + mouseW / 2 - 14f, mouseY + 40f, mouseX + mouseW / 2 + 14f, mouseY + 80f)
         canvas.drawRoundRect(scroll, 7f, 7f, Paint().apply {
             style = Paint.Style.FILL
-            color = if (InputState.mouseMiddle.get()) colorActive else Color.parseColor("#3A3A3A")
+            color = if (InputState.mouseMiddle.get() || InputState.scrollUp.get() || InputState.scrollDown.get())
+                colorActive else Color.parseColor("#3A3A3A")
         })
         canvas.drawRoundRect(scroll, 7f, 7f, borderPaint)
 
         val side1 = RectF(mouseX - 30f, mouseY + 80f, mouseX + 5f, mouseY + 130f)
         val side2 = RectF(mouseX - 30f, mouseY + 140f, mouseX + 5f, mouseY + 190f)
-        for (side in listOf(side1, side2)) {
-            canvas.drawRoundRect(side, 8f, 8f, Paint().apply {
-                style = Paint.Style.FILL
-                color = colorMouseIdle
-            })
-            canvas.drawRoundRect(side, 8f, 8f, borderPaint)
+        val side1Paint = Paint().apply {
+            style = Paint.Style.FILL
+            color = if (InputState.mouseSide1.get()) colorActive else colorMouseIdle
         }
+        val side2Paint = Paint().apply {
+            style = Paint.Style.FILL
+            color = if (InputState.mouseSide2.get()) colorActive else colorMouseIdle
+        }
+        canvas.drawRoundRect(side1, 8f, 8f, side1Paint)
+        canvas.drawRoundRect(side1, 8f, 8f, borderPaint)
+        canvas.drawRoundRect(side2, 8f, 8f, side2Paint)
+        canvas.drawRoundRect(side2, 8f, 8f, borderPaint)
 
         val status = buildString {
             append("KB: ")
