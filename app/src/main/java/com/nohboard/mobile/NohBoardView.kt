@@ -13,14 +13,11 @@ import android.view.View
 class NohBoardView(context: Context) : View(context) {
 
     data class KeyDef(val label: String, val keyCode: Int, val x: Float, val y: Float, val w: Float, val h: Float)
-    data class BarDef(val label: String, val x: Float, val y: Float, val w: Float, val h: Float, val active: () -> Boolean)
 
     private var config = OverlayConfig.load(context)
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-    }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textSize = 26f
@@ -65,11 +62,6 @@ class NohBoardView(context: Context) : View(context) {
         KeyDef("SPACE", KeyEvent.KEYCODE_SPACE, 60f, 340f, 260f, 60f)
     )
 
-    private val fnafBars: List<BarDef> = listOf(
-        BarDef("usage", 30f, 330f, 180f, 14f) { InputState.usagePercent.get() },
-        BarDef("noise", 30f, 385f, 180f, 14f) { InputState.noisePercent.get() }
-    )
-
     init {
         isFocusable = true
         isFocusableInTouchMode = true
@@ -79,6 +71,7 @@ class NohBoardView(context: Context) : View(context) {
     fun reloadConfig() {
         config = OverlayConfig.load(context)
         borderPaint.strokeWidth = config.borderWidth
+        requestLayout()
         invalidate()
     }
 
@@ -90,7 +83,6 @@ class NohBoardView(context: Context) : View(context) {
         canvas.scale(sc, sc)
 
         val keys = if (config.profile == "compact") compactKeys else fnafKeys
-
         val active = config.activeColor
         val idle = config.idleColor
         val border = config.borderColor
@@ -98,14 +90,12 @@ class NohBoardView(context: Context) : View(context) {
         borderPaint.color = border
         borderPaint.strokeWidth = config.borderWidth / sc
 
-        textPaint.color = Color.WHITE
-        textPaint.isFakeBoldText = true
-
         for (k in keys) {
             val rect = RectF(k.x, k.y, k.x + k.w, k.y + k.h)
             keyPaint.color = if (InputState.isKeyPressed(k.keyCode)) active else idle
             canvas.drawRoundRect(rect, 6f, 6f, keyPaint)
             canvas.drawRoundRect(rect, 6f, 6f, borderPaint)
+            textPaint.color = Color.WHITE
             textPaint.textSize = if (k.label.length > 2) 20f else 26f
             val ty = rect.centerY() + textPaint.textSize / 3
             canvas.drawText(k.label, rect.centerX(), ty, textPaint)
@@ -230,24 +220,23 @@ class NohBoardView(context: Context) : View(context) {
     }
 
     private fun drawFnafBars(canvas: Canvas, active: Int, border: Int) {
-        for (bar in fnafBars) {
-            val rect = RectF(bar.x, bar.y, bar.x + bar.w, bar.y + bar.h)
+        val bars = listOf(
+            Triple("usage", RectF(30f, 330f, 210f, 344f), InputState.mouseLeft.get()),
+            Triple("noise", RectF(30f, 385f, 210f, 399f), InputState.mouseRight.get())
+        )
+        for ((label, rect, on) in bars) {
             keyPaint.color = Color.parseColor("#2A2A2A")
             canvas.drawRoundRect(rect, 3f, 3f, keyPaint)
             borderPaint.color = border
             canvas.drawRoundRect(rect, 3f, 3f, borderPaint)
-
-            val fill = if (bar.active()) 0.86f else 0f
-            if (fill > 0f) {
-                val fillRect = RectF(bar.x, bar.y, bar.x + bar.w * fill, bar.y + bar.h)
+            if (on) {
+                val fillRect = RectF(rect.left, rect.top, rect.left + rect.width() * 0.86f, rect.bottom)
                 keyPaint.color = active
                 canvas.drawRoundRect(fillRect, 3f, 3f, keyPaint)
             }
-
             smallPaint.color = Color.WHITE
-            canvas.drawText(bar.label, bar.x, bar.y - 6f, smallPaint)
+            canvas.drawText(label, rect.left, rect.top - 6f, smallPaint)
         }
-
         textPaint.color = Color.WHITE
         textPaint.textSize = 34f
         textPaint.textAlign = Paint.Align.LEFT
