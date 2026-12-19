@@ -1,5 +1,6 @@
 package com.nohboard.mobile
 
+import rikka.shizuku.Shizuku
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -20,14 +21,14 @@ class ShizukuInputReader(
         running = true
         Thread {
             try {
-                // getevent -lt: leitura de /dev/input com timestamp, tipo e valor
                 process = ProcessBuilder("sh", "-c", "getevent -lt")
                     .redirectErrorStream(true)
                     .start()
                 reader = BufferedReader(InputStreamReader(process!!.inputStream))
-                var line: String?
-                while (running && reader!!.readLine().also { line = it } != null) {
-                    parseLine(line!!)
+                val br = reader ?: return@Thread
+                while (running) {
+                    val line = br.readLine() ?: break
+                    parseLine(line)
                 }
             } catch (_: Throwable) {
             }
@@ -77,20 +78,7 @@ class ShizukuInputReader(
     companion object {
         fun isShizukuAvailable(): Boolean {
             return try {
-                val shizuku = Class.forName("rikka.shizuku.Shizuku")
-                val ping = shizuku.getMethod("pingBinder").invoke(null) as Boolean
-                val version = shizuku.getMethod("getVersion").invoke(null) as Int
-                ping && version > 0
-            } catch (_: Throwable) {
-                false
-            }
-        }
-
-        fun isShizukuPermissionGranted(): Boolean {
-            return try {
-                val shizuku = Class.forName("rikka.shizuku.Shizuku")
-                val check = shizuku.getMethod("checkSelfPermission").invoke(null) as Int
-                check == android.content.pm.PackageManager.PERMISSION_GRANTED
+                Shizuku.pingBinder() && Shizuku.getVersion() > 0
             } catch (_: Throwable) {
                 false
             }
