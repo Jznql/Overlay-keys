@@ -10,6 +10,8 @@ class ShizukuInputReader(
     private val onMouseLeft: (pressed: Boolean) -> Unit,
     private val onMouseRight: (pressed: Boolean) -> Unit,
     private val onMouseMiddle: (pressed: Boolean) -> Unit,
+    private val onMouseSide1: (pressed: Boolean) -> Unit,
+    private val onMouseSide2: (pressed: Boolean) -> Unit,
     private val onScroll: (up: Boolean) -> Unit
 ) {
     private var process: Process? = null
@@ -67,19 +69,31 @@ class ShizukuInputReader(
         val value = parts[typeIdx + 2]
 
         if (type == "EV_KEY") {
-            val pressed = value == "DOWN" || value == "00000001"
+            val pressed = value == "DOWN" || value == "00000001" || value == "1"
             when {
                 code == "BTN_LEFT" -> onMouseLeft(pressed)
                 code == "BTN_RIGHT" -> onMouseRight(pressed)
                 code == "BTN_MIDDLE" -> onMouseMiddle(pressed)
+                code == "BTN_SIDE" -> onMouseSide1(pressed)
+                code == "BTN_EXTRA" -> onMouseSide2(pressed)
                 code.startsWith("KEY_") -> {
                     val kc = InputState.kernelCodeToAndroidKey(code)
                     if (kc != null) onKeyEvent(kc, pressed)
                 }
             }
-        } else if (type == "EV_REL" && code == "REL_WHEEL") {
-            if (value == "1" || value == "00000001") onScroll(true)
-            if (value == "-1" || value == "ffffffff") onScroll(false)
+        } else if (type == "EV_REL") {
+            val scrollUp = when (code) {
+                "REL_WHEEL", "REL_WHEEL_HI_RES" ->
+                    value == "1" || value == "00000001" || value == "120" || value == "00000078"
+                else -> false
+            }
+            val scrollDown = when (code) {
+                "REL_WHEEL", "REL_WHEEL_HI_RES" ->
+                    value == "-1" || value == "ffffffff" || value == "-120" || value == "ffffff88"
+                else -> false
+            }
+            if (scrollUp) onScroll(true)
+            if (scrollDown) onScroll(false)
         }
     }
 
