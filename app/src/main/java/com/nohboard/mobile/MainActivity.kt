@@ -3,24 +3,19 @@ package com.nohboard.mobile
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
 
     private lateinit var status: TextView
-    private lateinit var cfg: OverlayConfig
     private val SHIZUKU_REQ = 1001
 
     private val permissionListener =
@@ -35,7 +30,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        cfg = OverlayConfig.load(this)
 
         try {
             Shizuku.addRequestPermissionResultListener(permissionListener)
@@ -97,103 +91,9 @@ class MainActivity : Activity() {
         })
 
         root.addView(Button(this).apply {
-            text = "6. REINICIAR OVERLAY (aplicar config)"
+            text = "CONFIGURAR OVERLAY"
             setOnClickListener {
-                stopService(Intent(this@MainActivity, OverlayService::class.java))
-                val intent = Intent(this@MainActivity, OverlayService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-                status.text = "Config aplicada."
-            }
-        })
-
-        root.addView(TextView(this).apply {
-            text = "PERFIL"
-            textSize = 14f
-            setPadding(0, 32, 0, 8)
-        })
-
-        val profiles = arrayOf("fnaf", "compact")
-        val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, profiles)
-            setSelection(if (cfg.profile == "compact") 1 else 0)
-        }
-        root.addView(spinner)
-
-        root.addView(TextView(this).apply { text = "ESCALA (tamanho)" })
-        root.addView(SeekBar(this).apply {
-            max = 150
-            progress = ((cfg.scale - 0.5f) * 100).toInt().coerceIn(0, 150)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
-                    cfg.scale = 0.5f + value / 100f
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        })
-
-        root.addView(TextView(this).apply { text = "OPACIDADE" })
-        root.addView(SeekBar(this).apply {
-            max = 100
-            progress = (cfg.alpha * 100).toInt()
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
-                    cfg.alpha = value / 100f
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        })
-
-        root.addView(TextView(this).apply { text = "COR ATIVA" })
-        val activeHex = TextView(this).apply { text = "#C8B400"; textSize = 18f }
-        root.addView(activeHex)
-        val colors = listOf("#C8B400", "#E53935", "#00E5FF", "#43A047", "#FFFFFF", "#FF9800", "#9C27B0")
-        for (c in colors) {
-            root.addView(Button(this).apply {
-                text = c
-                setOnClickListener {
-                    cfg.activeColor = Color.parseColor(c)
-                    activeHex.text = c
-                }
-            })
-        }
-
-        root.addView(TextView(this).apply { text = "ESPESSURA DA BORDA" })
-        root.addView(SeekBar(this).apply {
-            max = 80
-            progress = (cfg.borderWidth * 10).toInt()
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
-                    cfg.borderWidth = value / 10f
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        })
-
-        root.addView(Button(this).apply {
-            text = if (cfg.showStatus) "STATUS: LIGADO" else "STATUS: DESLIGADO"
-            setOnClickListener {
-                cfg.showStatus = !cfg.showStatus
-                text = if (cfg.showStatus) "STATUS: LIGADO" else "STATUS: DESLIGADO"
-            }
-        })
-
-        root.addView(Button(this).apply {
-            text = if (cfg.showExtraButtons) "LATERAIS: LIGADO" else "LATERAIS: DESLIGADO"
-            setOnClickListener {
-                cfg.showExtraButtons = !cfg.showExtraButtons
-                text = if (cfg.showExtraButtons) "LATERAIS: LIGADO" else "LATERAIS: DESLIGADO"
-            }
-        })
-
-        root.addView(Button(this).apply {
-            text = "SALVAR CONFIGURAÇÃO"
-            setOnClickListener {
-                cfg.profile = profiles[spinner.selectedItemPosition]
-                cfg.save(this@MainActivity)
-                status.text = "Config salva. Toque em 6 para aplicar."
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
         })
 
