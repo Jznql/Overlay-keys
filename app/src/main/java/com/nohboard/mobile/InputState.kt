@@ -15,9 +15,6 @@ object InputState {
     val scrollUp = AtomicBoolean(false)
     val scrollDown = AtomicBoolean(false)
 
-    val usagePercent = AtomicBoolean(false)
-    val noisePercent = AtomicBoolean(false)
-
     @Volatile
     var lastRawEvent: String = ""
 
