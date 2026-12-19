@@ -81,6 +81,8 @@ class OverlayService : Service() {
                 onMouseLeft = { pressed -> InputState.mouseLeft.set(pressed) },
                 onMouseRight = { pressed -> InputState.mouseRight.set(pressed) },
                 onMouseMiddle = { pressed -> InputState.mouseMiddle.set(pressed) },
+                onMouseSide1 = { pressed -> InputState.mouseSide1.set(pressed) },
+                onMouseSide2 = { pressed -> InputState.mouseSide2.set(pressed) },
                 onScroll = { up -> InputState.scrollUp.set(up) }
             ).also { it.start() }
         } catch (_: Throwable) { }
