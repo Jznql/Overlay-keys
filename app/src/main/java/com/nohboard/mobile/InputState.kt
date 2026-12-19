@@ -15,6 +15,9 @@ object InputState {
     val scrollUp = AtomicBoolean(false)
     val scrollDown = AtomicBoolean(false)
 
+    val usagePercent = AtomicBoolean(false)
+    val noisePercent = AtomicBoolean(false)
+
     @Volatile
     var lastRawEvent: String = ""
 
@@ -42,6 +45,16 @@ object InputState {
     }
 
     fun kernelCodeToAndroidKey(name: String): Int? = when (name.uppercase()) {
+        "KEY_1" -> KeyEvent.KEYCODE_1
+        "KEY_2" -> KeyEvent.KEYCODE_2
+        "KEY_3" -> KeyEvent.KEYCODE_3
+        "KEY_4" -> KeyEvent.KEYCODE_4
+        "KEY_5" -> KeyEvent.KEYCODE_5
+        "KEY_6" -> KeyEvent.KEYCODE_6
+        "KEY_7" -> KeyEvent.KEYCODE_7
+        "KEY_8" -> KeyEvent.KEYCODE_8
+        "KEY_9" -> KeyEvent.KEYCODE_9
+        "KEY_0" -> KeyEvent.KEYCODE_0
         "KEY_A" -> KeyEvent.KEYCODE_A
         "KEY_B" -> KeyEvent.KEYCODE_B
         "KEY_C" -> KeyEvent.KEYCODE_C
@@ -68,18 +81,6 @@ object InputState {
         "KEY_X" -> KeyEvent.KEYCODE_X
         "KEY_Y" -> KeyEvent.KEYCODE_Y
         "KEY_Z" -> KeyEvent.KEYCODE_Z
-        "KEY_1" -> KeyEvent.KEYCODE_1
-        "KEY_2" -> KeyEvent.KEYCODE_2
-        "KEY_3" -> KeyEvent.KEYCODE_3
-        "KEY_4" -> KeyEvent.KEYCODE_4
-        "KEY_5" -> KeyEvent.KEYCODE_5
-        "KEY_6" -> KeyEvent.KEYCODE_6
-        "KEY_7" -> KeyEvent.KEYCODE_7
-        "KEY_8" -> KeyEvent.KEYCODE_8
-        "KEY_9" -> KeyEvent.KEYCODE_9
-        "KEY_0" -> KeyEvent.KEYCODE_0
-        "KEY_MINUS" -> KeyEvent.KEYCODE_MINUS
-        "KEY_EQUAL" -> KeyEvent.KEYCODE_EQUALS
         "KEY_TAB" -> KeyEvent.KEYCODE_TAB
         "KEY_CAPSLOCK" -> KeyEvent.KEYCODE_CAPS_LOCK
         "KEY_LEFTSHIFT" -> KeyEvent.KEYCODE_SHIFT_LEFT
@@ -92,6 +93,8 @@ object InputState {
         "KEY_ESC" -> KeyEvent.KEYCODE_ESCAPE
         "KEY_ENTER" -> KeyEvent.KEYCODE_ENTER
         "KEY_BACKSPACE" -> KeyEvent.KEYCODE_DEL
+        "KEY_MINUS" -> KeyEvent.KEYCODE_MINUS
+        "KEY_EQUAL" -> KeyEvent.KEYCODE_EQUALS
         "KEY_GRAVE" -> KeyEvent.KEYCODE_GRAVE
         "KEY_LEFTBRACE" -> KeyEvent.KEYCODE_LEFT_BRACKET
         "KEY_RIGHTBRACE" -> KeyEvent.KEYCODE_RIGHT_BRACKET
