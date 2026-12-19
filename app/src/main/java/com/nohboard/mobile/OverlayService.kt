@@ -140,4 +140,60 @@ class OverlayService : Service() {
                                 windowManager.updateViewLayout(v, p)
                             }
                         }
-                        MotionEvent.
+                        MotionEvent.ACTION_UP -> {
+                            if (moved) {
+                                val cfg = OverlayConfig.load(this@OverlayService)
+                                cfg.posX = p.x
+                                cfg.posY = p.y
+                                cfg.save(this@OverlayService)
+                            }
+                        }
+                    }
+                    return true
+                }
+            })
+        }
+        windowManager.addView(overlayView, params)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(invalidator)
+        try { reader?.stop() } catch (_: Throwable) { }
+        try {
+            (getSystemService(Context.INPUT_SERVICE) as InputManager)
+                .unregisterInputDeviceListener(inputManagerListener)
+        } catch (_: Throwable) { }
+        try { overlayView?.let { windowManager.removeView(it) } } catch (_: Throwable) { }
+        overlayView = null
+        InputState.clearAll()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                "overlay_keys",
+                "Overlay Keys",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, "overlay_keys")
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return builder
+            .setContentTitle("Overlay Keys")
+            .setContentText("Monitor de inputs ativo")
+            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setOngoing(true)
+            .build()
+    }
+}
