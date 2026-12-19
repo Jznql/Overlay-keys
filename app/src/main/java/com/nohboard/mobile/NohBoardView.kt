@@ -36,6 +36,11 @@ class NohBoardView(context: Context) : View(context) {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
+    private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 14f
+        textAlign = Paint.Align.LEFT
+    }
 
     private val colorIdle = Color.parseColor("#2A2A2A")
     private val colorActive = Color.parseColor("#C8B400")
@@ -105,24 +110,23 @@ class NohBoardView(context: Context) : View(context) {
         })
         canvas.drawRoundRect(side2, 8f, 8f, borderPaint)
 
-        textPaint.textSize = 18f
-        textPaint.textAlign = Paint.Align.LEFT
         val status = buildString {
             append("KB: ")
             append(InputState.connectedKeyboard ?: "desconectado")
             append(" | Mouse: ")
             append(InputState.connectedMouse ?: "desconectado")
         }
-        canvas.drawText(status, 20f, mouseY + mouseH + 40f, textPaint)
+        canvas.drawText(status, 20f, mouseY + mouseH + 40f, smallPaint)
+
         val raw = InputState.lastRawEvent
-        val shortRaw = if (raw.length > 70) raw.takeLast(70) else raw
-        canvas.drawText("EV: $shortRaw", 20f, mouseY + mouseH + 68f, textPaint)
-        textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = 26f
+        val line1 = if (raw.length > 95) raw.substring(0, 95) else raw
+        val line2 = if (raw.length > 95) raw.substring(95) else ""
+        canvas.drawText("EV1: $line1", 20f, mouseY + mouseH + 64f, smallPaint)
+        canvas.drawText("EV2: $line2", 20f, mouseY + mouseH + 84f, smallPaint)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(580, 560)
+        setMeasuredDimension(900, 580)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
